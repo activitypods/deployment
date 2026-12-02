@@ -29,37 +29,26 @@ services:
         aliases:
           - $BACKEND_DOMAIN_NAME
 
-  fuseki:
-    image: semapps/jena-fuseki-webacl:${FUSEKI_VERSION:-v1.0.2}
-    # Since v1.0.1 the JVM heap is sized from this limit (65% of it, the rest being
-    # needed for the TDB2 memory-mapped files). Without a limit, the heap is sized
-    # from the host memory and Fuseki can starve the other containers.
-    mem_limit: ${FUSEKI_MEMORY_LIMIT:-4g}
+  oxigraph:
+    image: activitypods/oxigraph:${OXIGRAPH_VERSION:-1}
+    mem_limit: ${OXIGRAPH_MEMORY_LIMIT:-1g}
     volumes:
-      - ./data/fuseki:/fuseki
+      - ./data/oxigraph:/data
     # Debug ports are only published on localhost, use an SSH tunnel to reach them
     # (e.g. ssh -L 3030:localhost:3030 user@server)
     ports:
       - '127.0.0.1:3030:3030'
     expose:
       - '3030'
-    # Docker 28+ gives containers a huge nofile limit, which old JVMs fail to allocate.
-    # Fuseki keeps ~30 files open per dataset (3 datasets per Pod): don't go much lower.
-    ulimits:
-      nofile: 1048576
     environment:
-      ADMIN_PASSWORD: ${FUSEKI_PASSWORD}
-      # Leave empty to use the defaults described above (e.g. "-Xmx3g" to force a heap size)
-      JVM_ARGS: ${FUSEKI_JVM_ARGS:-}
+      ADMIN_PASSWORD: ${OXIGRAPH_PASSWORD:?Set OXIGRAPH_PASSWORD in .env}
     restart: unless-stopped
-    healthcheck:
-      test: curl --fail http://localhost:3030 || exit 1
 
   activitypods-backend:
-    image: activitypods/backend:${ACTIVITYPODS_VERSION:-latest}
+    image: activitypods/backend:${ACTIVITYPODS_VERSION:-next}
     restart: unless-stopped
     depends_on:
-      fuseki:
+      oxigraph:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -68,7 +57,7 @@ services:
       - ./data/backend/logs:/app/backend/logs
       - ./data/backend/jwt:/app/backend/jwt
       - ./data/backend/uploads:/app/backend/uploads
-      - ./data/fuseki:/fuseki-data # Needed to allow the backend to access Fuseki data
+      - ./data/oxigraph:/triplestore-data # Needed to allow the backend to access the dumps
       - ${BACKUP_DIR:-./data/backups}:/backups # Where the nightly backups are copied (see .env.example)
     expose:
       - '3000'
@@ -83,7 +72,7 @@ services:
         required: false
 
   activitypods-frontend:
-    image: activitypods/frontend:${ACTIVITYPODS_VERSION:-latest}
+    image: activitypods/frontend:${ACTIVITYPODS_VERSION:-next}
     depends_on:
       - activitypods-backend
     restart: unless-stopped
@@ -138,17 +127,6 @@ services:
       - '4567'
     environment:
       REDIS_HOST: 'redis'
-
-  tripleadmin:
-    image: mguihal/tripleadmin
-    depends_on:
-      - fuseki
-    ports:
-      - '127.0.0.1:3033:3033'
-    environment:
-      # Requests to Fuseki are proxied by the tripleadmin server, so it can use the internal hostname
-      - TRIPLEADMIN_HOST=http://fuseki:3030/
-      - TRIPLEADMIN_USERNAME=admin
 
   # For Promotheus monitoring
   # See https://github.com/prometheus/node_exporter?tab=readme-ov-file#docker

@@ -13,10 +13,10 @@ MAX_KB=${MAX_KB:-1024}
 PROFILE_MAX_KB=${PROFILE_MAX_KB:-200}
 UPLOADS_DIR=${UPLOADS_DIR:-./data/backend/uploads}
 ORIGINALS_DIR=${ORIGINALS_DIR:-./data/uploads-originals}
-FUSEKI_URL=${FUSEKI_URL:-http://localhost:3030}
+TRIPLESTORE_URL=${TRIPLESTORE_URL:-http://localhost:3030}
 DRY_RUN=$([ "${1:-}" = "--dry-run" ] && echo 1 || echo 0)
 
-FUSEKI_PASSWORD=$(grep -E '^FUSEKI_PASSWORD=' .env | cut -d= -f2-)
+TRIPLESTORE_PASSWORD=$(grep -E '^OXIGRAPH_PASSWORD=' .env | cut -d= -f2-)
 
 PROFILE_LIST=$(mktemp)
 trap 'rm -f "$PROFILE_LIST"' EXIT
@@ -33,8 +33,8 @@ QUERY='SELECT DISTINCT ?url WHERE {
 echo "Looking for profile pictures..."
 for dir in "$UPLOADS_DIR"/*/; do
   dataset=$(basename "$dir")
-  curl -sf -u "admin:$FUSEKI_PASSWORD" -H 'Accept: text/csv' --data-urlencode "query=$QUERY" \
-    "$FUSEKI_URL/$dataset/query" | tail -n +2 | tr -d '\r' | sed -E 's|^https?://[^/]+||' >> "$PROFILE_LIST" ||
+  curl -sf -u "admin:$TRIPLESTORE_PASSWORD" -H 'Accept: text/csv' --data-urlencode "query=$QUERY" \
+    "$TRIPLESTORE_URL/$dataset/query" | tail -n +2 | tr -d '\r' | sed -E 's|^https?://[^/]+||' >> "$PROFILE_LIST" ||
     echo "WARN no dataset for $dataset"
 done
 echo "$(sort -u "$PROFILE_LIST" | wc -l) profile pictures found"
