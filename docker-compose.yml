@@ -45,7 +45,7 @@ services:
     restart: unless-stopped
 
   activitypods-backend:
-    image: activitypods/backend:${ACTIVITYPODS_VERSION:-next}
+    image: activitypods/backend:${ACTIVITYPODS_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       oxigraph:
@@ -72,7 +72,7 @@ services:
         required: false
 
   activitypods-frontend:
-    image: activitypods/frontend:${ACTIVITYPODS_VERSION:-next}
+    image: activitypods/frontend:${ACTIVITYPODS_VERSION:-latest}
     depends_on:
       - activitypods-backend
     restart: unless-stopped
