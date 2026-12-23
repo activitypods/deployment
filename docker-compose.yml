@@ -42,6 +42,9 @@ services:
       - '3030'
     environment:
       ADMIN_PASSWORD: ${OXIGRAPH_PASSWORD:?Set OXIGRAPH_PASSWORD in .env}
+    # Docker 29 limits containers to 1024 open files, too few for ~40 datasets
+    ulimits:
+      nofile: 1048576
     restart: unless-stopped
 
   activitypods-backend:

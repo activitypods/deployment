@@ -4,7 +4,7 @@
 
 See the documentation to find how to use this repository to deploy an ActivityPods provider:
 
-https://docs.activitypods.org/tutorials/deploy-your-own-pod-provider/
+https://docs.activitypods.org/guides/deploy-your-own-pod-provider/
 
 ## Commands
 
